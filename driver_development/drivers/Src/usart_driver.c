@@ -64,7 +64,7 @@ void USART_Init(USART_Handle_t *pUSARTHandle)
 	}
 
 	tempreg |= pUSARTHandle->USART_Config.USART_WordLength << USART_CR1_M0;
-
+	
 
 	if ( pUSARTHandle->USART_Config.USART_ParityControl == USART_PARITY_EN_EVEN)
 	{
@@ -81,6 +81,7 @@ void USART_Init(USART_Handle_t *pUSARTHandle)
 
 	pUSARTHandle->pUSARTx->CR1 = tempreg;
 
+	pUSARTHandle->pUSARTx->CR1 |= (1 << 0);
 /******************************** Configuration of CR2******************************************/
 
 	tempreg=0;
@@ -143,7 +144,7 @@ void USART_SendData(USART_Handle_t *pUSARTHandle, uint8_t *pTxBuffer, uint32_t L
 		{
 			//if 9BIT, load the DR with 2bytes masking the bits other than first 9 bits 
 			pdata = (uint16_t*) pTxBuffer;
-			pUSARTHandle->pUSARTx->DR = (*pdata & (uint16_t)0x01FF);
+			pUSARTHandle->pUSARTx->TDR = (*pdata & (uint16_t)0x01FF);
 			
 			//check for USART_ParityControl
 			if(pUSARTHandle->USART_Config.USART_ParityControl == USART_PARITY_DISABLE)
@@ -163,7 +164,7 @@ void USART_SendData(USART_Handle_t *pUSARTHandle, uint8_t *pTxBuffer, uint32_t L
 		else
 		{
 			//This is 8bit data transfer 
-			pUSARTHandle->pUSARTx->DR = (*pTxBuffer  & (uint8_t)0xFF);
+			pUSARTHandle->pUSARTx->TDR = (*pTxBuffer  & (uint8_t)0xFF);
 			
 			//Implement the code to increment the buffer address
             pTxBuffer++;
@@ -194,7 +195,7 @@ void USART_ReceiveData(USART_Handle_t *pUSARTHandle, uint8_t *pRxBuffer, uint32_
 				//No parity is used. so, all 9bits will be of user data
 
 				//read only first 9 bits. so, mask the DR with 0x01FF
-				*((uint16_t*) pRxBuffer) = (pUSARTHandle->pUSARTx->DR  & (uint16_t)0x01FF);
+				*((uint16_t*) pRxBuffer) = (pUSARTHandle->pUSARTx->RDR  & (uint16_t)0x01FF);
 
 				//Now increment the pRxBuffer two times
                 pRxBuffer++;
@@ -203,7 +204,7 @@ void USART_ReceiveData(USART_Handle_t *pUSARTHandle, uint8_t *pRxBuffer, uint32_
 			else
 			{
 				//Parity is used, so, 8bits will be of user data and 1 bit is parity
-				 *pRxBuffer = (pUSARTHandle->pUSARTx->DR  & (uint8_t)0xFF);
+				 *pRxBuffer = (pUSARTHandle->pUSARTx->RDR  & (uint8_t)0xFF);
 				 
 				 //Increment the pRxBuffer
 				pRxBuffer++;
@@ -219,7 +220,7 @@ void USART_ReceiveData(USART_Handle_t *pUSARTHandle, uint8_t *pRxBuffer, uint32_
 				//No parity is used , so all 8bits will be of user data
 
 				//read 8 bits from DR
-				 *pRxBuffer = pUSARTHandle->pUSARTx->DR;
+				*pRxBuffer = pUSARTHandle->pUSARTx->RDR;
 			}
 
 			else
@@ -227,7 +228,7 @@ void USART_ReceiveData(USART_Handle_t *pUSARTHandle, uint8_t *pRxBuffer, uint32_
 				//Parity is used, so , 7 bits will be of user data and 1 bit is parity
 
 				//read only 7 bits , hence mask the DR with 0X7F
-				 *pRxBuffer = (uint8_t) (pUSARTHandle->pUSARTx->DR & (uint8_t) &0x7F);
+				 *pRxBuffer = (uint8_t) (pUSARTHandle->pUSARTx->RDR & (uint8_t) 0x7F);
 
 			}
 
@@ -271,6 +272,14 @@ uint8_t USART_ReceiveDataIT(USART_Handle_t *pUSARTHandle,uint8_t *pRxBuffer, uin
 	}
 
 	return rxstate;
-
 }
 
+void USART_SetBaudRate(USART_RegDef_t *pUSARTx, uint32_t BaudRate)
+{
+ // this code for now setting the correct baudrate only when clock bus is set to 8mHz
+  if(BaudRate == USART_STD_BAUD_115200){
+	pUSARTx->BRR = 69; // 8000000 / 115200 = 69.44
+  } else if(BaudRate == USART_STD_BAUD_9600){
+	pUSARTx->BRR = 833; // 8000000 / 9600 = 833.33
+  }  
+}
