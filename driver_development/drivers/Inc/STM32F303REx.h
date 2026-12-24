@@ -611,6 +611,9 @@ typedef struct{
 #define IRQ_NO_I2C1_ER 32
 #define IRQ_NO_SPI1 35
 #define IRQ_NO_SPI2 36
+#define IRQ_NO_USART1 37 
+#define IRQ_NO_USART2 38
+#define IRQ_NO_USART3 39
 #define IRQ_NO_EXTI10_15 40
 
 /* IRQ numbers end*/

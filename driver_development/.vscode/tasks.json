@@ -85,7 +85,8 @@
                 "i2c_main_commands.c",
                 "i2c_main_commands_interrupts.c",
                 "i2c_main_slave.c",
-                "usart_main.c"
+                "usart_main.c",
+                "usart_main_interrupts.c"
             ],
             "default": "spi_send_main.c"
         }

@@ -176,7 +176,7 @@ void USART_SendData(USART_Handle_t *pUSARTHandle, uint8_t *pTxBuffer, uint32_t L
 }
 
 
-void USART_ReceiveData(USART_Handle_t *pUSARTHandle, uint8_t *pRxBuffer, uint32_t Len)
+void USART_ReceiveData(USART_Handle_t *pUSARTHandle, uint8_t *pRxBuffer, uint32_t Len) // polling function
 {
    //Loop over until "Len" number of bytes are transferred
 	for(uint32_t i = 0 ; i < Len; i++)
@@ -282,4 +282,44 @@ void USART_SetBaudRate(USART_RegDef_t *pUSARTx, uint32_t BaudRate)
   } else if(BaudRate == USART_STD_BAUD_9600){
 	pUSARTx->BRR = 833; // 8000000 / 9600 = 833.33
   }  
+}
+
+void USART_IRQHandling(USART_Handle_t *pUSARTHandle)
+{
+	uint8_t temp1, temp2;
+	temp1 = pUSARTHandle->pUSARTx->CR1 & (1 << USART_CR1_TXEIE);
+	temp2 = pUSARTHandle->pUSARTx->ISR & (1 << USART_ISR_TXE);
+	if(temp1 && temp2)
+	{
+		pUSARTHandle->pUSARTx->TDR = (*pUSARTHandle->pTxBuffer  & (uint8_t)0xFF);
+		pUSARTHandle->pTxBuffer++;
+		pUSARTHandle->TxLen--;
+	
+		if(!pUSARTHandle->TxLen)
+		{
+			pUSARTHandle->pUSARTx->CR1 &= ~(1U << USART_CR1_TXEIE);
+			pUSARTHandle->pTxBuffer = NULL;
+			pUSARTHandle->TxLen = 0;	
+			pUSARTHandle->TxBusyState = USART_READY;
+		}
+	}
+  	
+	temp1 = pUSARTHandle->pUSARTx->CR1 & (1 << USART_CR1_RXNEIE);
+	temp2 = pUSARTHandle->pUSARTx->ISR & (1 << USART_ISR_RXNE);
+
+	if(temp1 && temp2)
+	{
+
+		*pUSARTHandle->pRxBuffer = (pUSARTHandle->pUSARTx->RDR & (uint8_t)0xFF);
+		pUSARTHandle->pRxBuffer++;
+		pUSARTHandle->RxLen--;
+
+		if(!pUSARTHandle->RxLen){
+			pUSARTHandle->pUSARTx->CR1 &= ~(1U << USART_CR1_RXNEIE);
+			pUSARTHandle->pRxBuffer = NULL;
+			pUSARTHandle->RxLen = 0;	
+			pUSARTHandle->RxBusyState = USART_READY;
+		}
+	}
+
 }
